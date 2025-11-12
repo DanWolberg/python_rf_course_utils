@@ -112,6 +112,9 @@ def main():
     # Power spectral density analysis using scipy.signal.welch
     # This replaces matpie.psa which wraps welch with additional features
     f, Pxx = welch(np.tile(y, 10), Fs, nperseg=min(len(y), 1024))
+    # Apply fftshift to center the spectrum (for complex signals)
+    f   = np.fft.fftshift(f)
+    Pxx = np.fft.fftshift(Pxx)
     plt.figure()
     plt.plot(f, 10*np.log10(Pxx))
     plt.xlabel('Frequency (Hz)')
