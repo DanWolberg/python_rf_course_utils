@@ -40,7 +40,10 @@ def multitone(BW: float, Ntones: int, Fs: float, Nfft: int = 4096,DEBUG = False)
 
 # Test the function
 def main():
+    import matplotlib as mpl
+    mpl.use('TkAgg')
     import matplotlib.pyplot as plt
+    plt.ion()
     BW      = 3 # MHz
     Ntones  = 5
     Fs      = 20 # MHz

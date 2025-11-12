@@ -9,9 +9,6 @@
 
 from typing import Tuple
 from fractions import Fraction
-import matplotlib as mpl
-mpl.use('TkAgg')
-import matplotlib.pyplot as plt
 import numpy as np
 from scipy.signal import upfirdn, resample_poly, welch
 
@@ -102,6 +99,9 @@ def xrandn_bw(Fs: float, BW: float, N: int = 1000)->Tuple[np.ndarray, np.ndarray
 
 def main():
     # MATLAB Like behavior.
+    import matplotlib as mpl
+    mpl.use('TkAgg')
+    import matplotlib.pyplot as plt
     plt.ion()
 
     Fs      = 20 # Hz
