@@ -1,1 +1,3 @@
-from .SCPI_wrapper import SCPIWrapper as wrapper
+from .SCPI_wrapper import SCPIWrapper
+
+__all__ = ['SCPIWrapper']
