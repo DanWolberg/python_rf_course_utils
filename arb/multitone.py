@@ -26,7 +26,7 @@ def multitone(BW: float, Ntones: int, Fs: float, Nfft: int = 4096,DEBUG = False)
     X = np.zeros(Nfft, dtype=complex)
     # Generate the frequency domain signal (with frequency f rounded to the nearest bin)
     for i in range(Ntones):
-        # Calculate the bin index for the frequency f[i] whie the DC bin is at the center
+        # Calculate the bin index for the frequency f[i] while the DC bin is at the center
         bin_index = int(np.round(f[i] / Fs * Nfft)) + Nfft // 2
         # Set the amplitude and phase
         X[bin_index] = A[i] * np.exp(1j * phi[i])
