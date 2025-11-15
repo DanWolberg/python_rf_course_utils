@@ -10,7 +10,11 @@
 from typing import Tuple
 from fractions import Fraction
 import numpy as np
+import logging
 from scipy.signal import upfirdn, resample_poly, welch
+
+# Module logger
+logger = logging.getLogger(__name__)
 
 def rcosdesign(beta:float, span:float, sps:int, shape:str='sqrt') -> np.ndarray:
     """
@@ -64,24 +68,77 @@ def rcosdesign(beta:float, span:float, sps:int, shape:str='sqrt') -> np.ndarray:
     # Normalize to unit energy
     return h / np.sqrt(np.sum(h ** 2))
 
-def xrandn_bw(Fs: float, BW: float, N: int = 1000)->Tuple[np.ndarray, np.ndarray]:
-    '''
-    Generate a cyclic narrow band (controlled) signal. Neares BW possible to the desired BW
-    '''
+def xrandn_bw(Fs: float, BW: float, N: int = 1000) -> np.ndarray:
+    """
+    Generate a cyclic narrowband QPSK signal with controlled bandwidth.
+
+    Creates a periodic complex baseband signal by generating QPSK symbols,
+    filtering them with a raised cosine filter, and resampling to achieve
+    the desired bandwidth. The output is perfectly periodic for spectrum
+    analysis applications.
+
+    The function automatically adjusts the requested bandwidth to the nearest
+    achievable value that results in an integer output length, ensuring
+    perfect periodicity.
+
+    Args:
+        Fs: Sampling frequency in Hz
+        BW: Desired signal bandwidth in Hz (will be adjusted to nearest achievable)
+        N: Number of QPSK symbols to generate (default: 1000)
+
+    Returns:
+        y: Complex baseband signal with bandwidth ≈ BW
+           Shape: (output_len,) where output_len = round(N * Fs / BW)
+           The signal is normalized and perfectly periodic
+
+    Algorithm:
+        1. Adjust BW to nearest achievable value for integer output length
+        2. Generate N random QPSK symbols (phases: 0, π/2, π, 3π/2)
+        3. Design raised cosine filter with:
+           - Roll-off factor β = 0.125
+           - Span = 20 symbols
+           - Samples per symbol ≈ Fs/BW
+        4. Upsample and filter symbols (with cyclic extension for edge handling)
+        5. Resample to exact sampling frequency if needed (rational resampling)
+        6. Extract one period of the periodic signal
+
+    Example:
+        >>> import numpy as np
+        >>> # Generate 3 MHz bandwidth signal at 20 MHz sampling rate
+        >>> Fs = 20e6  # 20 MHz
+        >>> BW = 3e6   # 3 MHz
+        >>> signal = xrandn_bw(Fs, BW, N=1000)
+        >>> print(f"Signal length: {len(signal)}")
+        >>> print(f"Signal is complex: {np.iscomplexobj(signal)}")
+        Signal length: 6667
+        Signal is complex: True
+
+    Note:
+        - Output signal is normalized (peak magnitude ≈ 1)
+        - Actual bandwidth may differ slightly from requested BW
+        - Signal is periodic with period = len(y) samples
+        - Filter design uses normal raised cosine (not root raised cosine)
+    """
     # Tune the desired bandwidth to nearest value that gives an integer output length
     output_len  = int(np.round( N * Fs / BW))
     BW          = N * Fs / output_len
     I           = int(np.floor(Fs/BW)) # Interpolation factor used as the sps of the raised cosine filter
-    print(f'Fs = {Fs}, BW = {BW}, N = {N}, I = {I}, output_len = {output_len}')
+    logger.debug(f'xrandn_bw: Fs={Fs:.2e}, BW={BW:.2e}, N={N}, I={I}, output_len={output_len}')
+
     # Generate the QPSK symbols
-    sym_in      = np.exp(1j * 2 * np.pi * np.random.randint(0, 4, N) / 4)
-    # Interpolate the symbols by I by using the raised cosine filter
-    # Design the raised cosine filter
+    sym_in = np.exp(1j * 2 * np.pi * np.random.randint(0, 4, N) / 4)
+
+    # Design the raised cosine filter parameters
+    beta = 0.125        # Roll-off factor
+    span = 20           # Filter span in symbols
+    sps = int(I)        # Samples per symbol
+
     # Generate the raised cosine filter
-    rc_filter   = rcosdesign(beta:=0.125, span:=20, sps:=int(I), shape='normal')
+    rc_filter = rcosdesign(beta, span, sps, shape='normal')
 
     # Interpolate (QPSK) symbols using the raised cosine filter
-    sym_cyc     = np.concatenate((sym_in[-span*10-1:-1], sym_in, sym_in[0:span*10]))
+    # Add cyclic extension to handle edge effects
+    sym_cyc = np.concatenate((sym_in[-span*10-1:-1], sym_in, sym_in[0:span*10]))
     y           = upfirdn(rc_filter, sym_cyc, I, 1)
 
     # Resample the signal to the desired sampling frequency
