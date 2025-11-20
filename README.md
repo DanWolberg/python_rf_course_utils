@@ -145,15 +145,6 @@ app.exec()
 
 ## Installation
 
-### For Development (Editable Install)
-```bash
-# Clone the repository
-cd python_rf_course_utils
-
-# Install in editable mode
-pip install -e .
-```
-
 ### Dependencies
 
 Core dependencies (automatically installed):
