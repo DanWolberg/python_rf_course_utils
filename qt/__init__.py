@@ -1,5 +1,20 @@
-from .pyqt2python       import h_gui
-from .plot_widget       import PlotWidget
-from .logging_widget    import setup_logger
+# Eager imports for lightweight modules (PyQt6 only)
+from .pyqt2python import h_gui
+from .logging_widget import setup_logger
+
+
+# Lazy imports for modules with heavy dependencies
+def __getattr__(name):
+    """
+    Lazy import mechanism to avoid loading heavy dependencies unless needed.
+
+    PlotWidget requires pyqtgraph and numpy, which are only imported
+    when PlotWidget is actually accessed.
+    """
+    if name == 'PlotWidget':
+        from .plot_widget import PlotWidget
+        return PlotWidget
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = ['h_gui', 'PlotWidget', 'setup_logger']
