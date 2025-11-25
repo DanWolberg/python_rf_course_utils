@@ -12,8 +12,15 @@ def __getattr__(name):
     when PlotWidget is actually accessed.
     """
     if name == 'PlotWidget':
-        from .plot_widget import PlotWidget
-        return PlotWidget
+        try:
+            from .plot_widget import PlotWidget
+            return PlotWidget
+        except ImportError as e:
+            raise ImportError(
+                f"PlotWidget requires pyqtgraph and numpy. "
+                f"Install with: pip install pyqtgraph numpy\n"
+                f"Original error: {e}"
+            ) from e
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
