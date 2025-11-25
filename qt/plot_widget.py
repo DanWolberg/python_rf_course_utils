@@ -192,9 +192,9 @@ class PlotWidget(QWidget):
     def get_x_range(self):
         return self.plot_widget.getAxis('bottom').range
 
-    def setStyleSheet(self, style):
+    def set_stylesheet(self, style):
         super().setStyleSheet(style)
         self.plot_widget.setStyleSheet(style)
 
-    def setBackground(self, color):
+    def set_background_color(self, color):
         self.plot_widget.setBackground(color)
