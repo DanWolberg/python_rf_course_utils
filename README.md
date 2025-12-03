@@ -19,7 +19,7 @@ Robust instrument communication with built-in error handling and logging.
 **Key Features:**
 - Automatic SCPI error queue monitoring
 - Connection retry logic with timeout handling
-- Type-safe query responses (str, float, int)
+- String-based query responses
 - Comprehensive logging of all operations
 - Factory method for easy connection setup
 
@@ -49,9 +49,10 @@ sa.write("*RST")
 sa.write("FREQ:CENT 1GHz")
 sa.write("FREQ:SPAN 10MHz")
 
-# Query with type conversion
-success, center_freq = sa.query("FREQ:CENT?", expected_type=float)
-if success:
+# Query returns string (convert to numeric type as needed)
+center_freq_str = sa.query("FREQ:CENT?")
+if center_freq_str is not None:
+    center_freq = float(center_freq_str)
     print(f"Center frequency: {center_freq/1e9:.3f} GHz")
 
 # Close connections

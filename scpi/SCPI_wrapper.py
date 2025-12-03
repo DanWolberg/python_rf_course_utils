@@ -10,7 +10,6 @@ class SCPIWrapper:
 
     Provides a convenient interface for SCPI instrument communication with:
     - Automatic SCPI error queue monitoring after each command
-    - Type conversion for query responses (str, float, int)
     - Connection retry logic via factory method
     - Comprehensive logging of all operations
     - Exception handling for communication errors
@@ -32,9 +31,9 @@ class SCPIWrapper:
         >>> sa.write("*RST")
         >>> sa.write("FREQ:CENT 1GHz")
         >>>
-        >>> # Query with type conversion
-        >>> success, freq = sa.query("FREQ:CENT?", expected_type=float)
-        >>> if success:
+        >>> # Query returns string
+        >>> freq = sa.query("FREQ:CENT?")
+        >>> if freq is not None:
         ...     print(f"Center frequency: {freq} Hz")
         >>>
         >>> # Close connections
@@ -99,25 +98,19 @@ class SCPIWrapper:
             self.log.error(f"{self.name}: Unexpected error writing '{cmd}': {e}")
             return False
 
-    def query(self, cmd: str, expected_type=str, check_errors=True):
+    def query(self, cmd: str, check_errors=True):
         """
-        Query instrument with optional error checking and type conversion.
+        Query instrument with optional error checking.
 
         Args:
             cmd: SCPI query command
-            expected_type: Expected return type (str, float, int)
             check_errors: If True, check SCPI error queue after query
 
         Returns:
-            For backward compatibility:
-            - If expected_type is str: returns string or None on error
-            - If expected_type is float/int: returns tuple (success: bool, value)
+            str: Response string from instrument, or None on error
         """
         if self.instr is None:
-            if expected_type == str:
-                return None
-            else:
-                return False, None
+            return None
 
         try:
             # Add logging to the query command (Debug Level)
@@ -129,37 +122,16 @@ class SCPIWrapper:
                 e = self.instr.query('SYST:ERR?').strip().split(',')
                 if int(e[0]) != 0:
                     self.log.error(f"{self.name}: Error after '{cmd}': {e[1]}")
-                    if expected_type == str:
-                        return None
-                    else:
-                        return False, None
+                    return None
 
-            # Type conversion
-            if expected_type == float:
-                return True, float(ans)
-            elif expected_type == int:
-                return True, int(ans)
-            else:
-                return ans
+            return ans
 
         except pyvisa.errors.VisaIOError as e:
             self.log.error(f"{self.name}: Communication error querying '{cmd}': {e}")
-            if expected_type == str:
-                return None
-            else:
-                return False, None
-        except ValueError as e:
-            self.log.error(f"{self.name}: Value conversion error for '{cmd}': {e}, response='{ans}'")
-            if expected_type == str:
-                return None
-            else:
-                return False, None
+            return None
         except Exception as e:
             self.log.error(f"{self.name}: Unexpected error querying '{cmd}': {e}")
-            if expected_type == str:
-                return None
-            else:
-                return False, None
+            return None
 
     @classmethod
     def connect(cls, ip, log, name='SA', max_retries=3, retry_delay=1.0, timeout_ms=10000):
